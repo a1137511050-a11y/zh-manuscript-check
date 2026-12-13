@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zh-manuscript-check"
+version = "0.1.0"
+description = "中文长篇稿件一致性检查 CLI：查缺章/重章、章节字数、重复段落与排版问题"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+keywords = ["chinese", "novel", "manuscript", "cli", "lint"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: Chinese (Simplified)",
+    "Programming Language :: Python :: 3",
+    "Topic :: Text Processing",
+]
+
+[project.scripts]
+zh-manuscript-check = "zh_manuscript_check.cli:main"
+
+[tool.setuptools]
+packages = ["zh_manuscript_check"]
