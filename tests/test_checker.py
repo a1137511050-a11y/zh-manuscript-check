@@ -116,3 +116,117 @@ class TestCli(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestStyleAndDegeneration(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def kinds(self, report):
+        return {i.kind for i in report.issues}
+
+    def test_ai_style_patterns(self):
+        body = ("这不是退让，而是一种注定。不是巧合，而是一种冥冥之中的安排。"
+                "他平静得好像在讨论明早吃什么，声音不大，却让满屋子人闭嘴。"
+                "没有犹豫，没有生涩，他转身就走。命运的齿轮，才刚刚开始转动。")
+        write(self.root, "第1章 甲.txt", body * 3)
+        report = run_checks(self.root, min_cjk=10, max_cjk=100000)
+        kinds = self.kinds(report)
+        self.assertIn("ai-style-not-is", kinds)
+        self.assertIn("ai-style-calm-simile", kinds)
+        self.assertIn("ai-style-voice-contrast", kinds)
+        self.assertIn("ai-style-trailer-ending", kinds)
+
+    def test_degeneration_signals(self):
+        write(self.root, "第1章 甲.txt",
+              "这一章细纲里写着他要赢。" + LONG_PARA * 5 + "他还没动手就")
+        write(self.root, "第2章 乙.txt", "作为AI，我无法继续写下去了。" + LONG_PARA * 5)
+        report = run_checks(self.root, min_cjk=10, max_cjk=100000)
+        kinds = self.kinds(report)
+        self.assertIn("engineering-leak", kinds)
+        self.assertIn("truncated-chapter", kinds)
+        self.assertIn("placeholder-leak", kinds)
+        self.assertTrue(report.errors)
+
+    def test_no_style_flag_skips(self):
+        write(self.root, "第1章 甲.txt", "细纲泄漏。" + LONG_PARA * 5)
+        report = run_checks(self.root, min_cjk=10, max_cjk=100000, style=False)
+        self.assertNotIn("engineering-leak", self.kinds(report))
+
+
+class TestTrackingAndOutline(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        write(self.root, "第1章 甲.txt", LONG_PARA * 30)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def kinds(self, report):
+        return {i.kind for i in report.issues}
+
+    def test_tracking_overdue_and_timeline(self):
+        import json
+        state = {
+            "state_revision": 3, "current_chapter": 10, "committed_chapter": 9,
+            "next_chapter_promise": "",
+            "active_foreshadowing": [
+                {"id": "F01", "what": "密信", "planted_chapter": 2,
+                 "due_chapter": 8, "status": "活跃"},
+                {"id": "F01", "what": "重复id", "planted_chapter": 3,
+                 "due_chapter": 20, "status": "活跃"},
+            ],
+            "author_truth": [
+                {"id": "E01", "truth": "师父没死", "reveal_chapter": 5,
+                 "status": "未揭示"},
+            ],
+            "character_state": [
+                {"name": "李默", "knows": ["E99"]},
+            ],
+        }
+        tracking = self.root / "tracking.json"
+        tracking.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+        report = run_checks(self.root, min_cjk=10, max_cjk=100000,
+                            tracking=tracking)
+        kinds = self.kinds(report)
+        self.assertIn("tracking-uncommitted", kinds)
+        self.assertIn("tracking-no-promise", kinds)
+        self.assertIn("foreshadow-overdue", kinds)
+        self.assertIn("foreshadow-duplicate-id", kinds)
+        self.assertIn("timeline-reveal", kinds)
+        self.assertIn("character-knowledge", kinds)
+
+    def test_tracking_clean(self):
+        import json
+        state = {
+            "state_revision": 1, "current_chapter": 1, "committed_chapter": 1,
+            "next_chapter_promise": "第2章当众清算",
+            "active_foreshadowing": [
+                {"id": "F01", "what": "密信", "planted_chapter": 1,
+                 "due_chapter": 8, "status": "活跃"}],
+            "author_truth": [
+                {"id": "E01", "truth": "师父没死", "reveal_chapter": None,
+                 "status": "未揭示"}],
+            "character_state": [{"name": "李默", "knows": []}],
+        }
+        tracking = self.root / "tracking.json"
+        tracking.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+        report = run_checks(self.root, min_cjk=10, max_cjk=100000,
+                            tracking=tracking)
+        self.assertFalse([i for i in report.issues
+                          if i.kind.startswith(("tracking", "foreshadow",
+                                                "timeline", "character"))])
+
+    def test_outline_contract(self):
+        outline = self.root / "细纲_第001章.md"
+        write(self.root, outline.name, "核心事件：退婚宴砸玉牌。")
+        report = run_checks(self.root, min_cjk=10, max_cjk=100000,
+                            outlines=[outline])
+        kinds = self.kinds(report)
+        self.assertIn("outline-missing-fields", kinds)
+        self.assertIn("outline-missing-sections", kinds)
