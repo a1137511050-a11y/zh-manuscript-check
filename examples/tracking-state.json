@@ -1,0 +1,26 @@
+{
+  "book": "示例书名",
+  "state_revision": 2,
+  "current_chapter": 4,
+  "committed_chapter": 4,
+  "volume": "第一卷",
+  "story_time": "开篇第三天夜里",
+  "long_term_constraints": ["爽点必须通过围观反应链兑现，不能只靠系统播报"],
+  "next_chapter_promise": "第5章当众清算旧账，族老站队",
+  "active_foreshadowing": [
+    {"id": "F01", "what": "名单上少了一个人", "planted_chapter": 1,
+     "due_chapter": 8, "payoff_level": "单元", "status": "活跃"}
+  ],
+  "author_truth": [
+    {"id": "E01", "truth": "名单是师父故意留的", "reveal_chapter": null,
+     "status": "未揭示"}
+  ],
+  "reader_known": [
+    {"id": "E01", "known": "名单缺了一个人，原因不明", "since_chapter": 1}
+  ],
+  "character_state": [
+    {"name": "李默", "location": "牌市西头", "injury": "无",
+     "goal": "找齐名单上的人", "knows": []}
+  ],
+  "continuity_risks": []
+}
