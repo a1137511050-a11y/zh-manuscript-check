@@ -245,13 +245,25 @@ class Report:
         return "\n".join(lines)
 
 
-def run_checks(root: Path, min_cjk: int = 1000, max_cjk: int = 8000) -> Report:
+def run_checks(root: Path, min_cjk: int = 1000, max_cjk: int = 8000,
+               style: bool = True, tracking: Path | None = None,
+               outlines: list[Path] | None = None) -> Report:
     chapters = load_chapters(root)
     issues: list[Issue] = []
     issues += check_numbering(chapters)
     issues += check_lengths(chapters, min_cjk, max_cjk)
     issues += check_duplicate_paragraphs(chapters)
     issues += check_text_hygiene(chapters)
+    if style:
+        from .style import check_ai_style, check_degeneration
+        issues += check_degeneration(chapters)
+        issues += check_ai_style(chapters)
+    if tracking is not None:
+        from .tracking import check_tracking
+        issues += check_tracking(tracking)
+    for outline in outlines or []:
+        from .tracking import check_outline
+        issues += check_outline(outline)
     # 错误排前面，同级按类型排序，输出稳定
     issues.sort(key=lambda i: (0 if i.level == "error" else 1, i.kind, i.message))
     return Report(root=str(root), chapters=chapters, issues=issues)
