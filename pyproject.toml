@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zh-manuscript-check"
-version = "0.1.0"
-description = "中文长篇稿件一致性检查 CLI：查缺章/重章、章节字数、重复段落与排版问题"
+version = "0.2.0"
+description = "中文长篇稿件一致性检查 CLI：查缺章/重章、章节字数、重复段落、排版、AI腔句式与退化信号，可选校验追踪台账与细纲契约"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

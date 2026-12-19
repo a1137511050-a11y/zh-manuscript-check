@@ -7,8 +7,12 @@
 > **English summary:** A zero-dependency Python CLI that checks a Chinese
 > long-form manuscript directory for missing/duplicate chapter numbers,
 > per-chapter Chinese character counts (too short / too long), duplicated
-> paragraphs across chapters, and common punctuation/indentation issues.
-> Outputs a human-readable report or JSON, with CI-friendly exit codes.
+> paragraphs across chapters, punctuation/indentation issues, AI-flavored
+> sentence patterns and model-degeneration signals (engineering-term leakage,
+> truncated chapters, repeated sentences). Optionally validates a tracking
+> ledger JSON (foreshadowing due dates, author-truth vs reader-known
+> timelines) and chapter outline contracts. Outputs a human-readable report
+> or JSON, with CI-friendly exit codes.
 
 ## 功能
 
@@ -20,6 +24,17 @@
 - **重复段落**：完全相同的段落（≥20 字）在跨章或同章重复出现时给出位置。
 - **排版卫生**：连续重复标点（`。。`，省略号 `……` 和破折号 `——` 放行）、
   半角标点紧贴中文、段首缩进不一致、连续空行过多。
+- **去AI味扫描**（v0.2.0）：「不是…而是」连刷、辩证/公文腔、否定排比、
+  音量反差腔、「平静得好像」生造比喻、章尾预告腔、套词/比喻密度、
+  感叹号/省略号/破折号密度、碎短句与超长段。软门禁：命中只是线索，
+  不是 AIGC 判定，须回语境判断；`--no-style` 可跳过。
+- **退化检查**（v0.2.0）：工程词泄漏（细纲/情节点漏进正文）、占位/拒绝语、
+  半截断章、同章长句复读、Markdown 粗体残留。硬伤直接报错。
+- **追踪台账校验**（v0.2.0，`--tracking 台账.json`）：章号入账是否跟上、
+  伏笔是否到期未回收/重复 id、作者真相与读者已知的揭示状态是否自洽、
+  角色已知信息是否引用了不存在的真相、下一章承诺是否记账。
+- **细纲契约**（v0.2.0，`--outline 细纲.md`，可重复）：核心事件、字数目标、
+  属于哪段剧情、目标情绪、主角目标、章首钩子、爽点等最低字段与小节齐全。
 - **输出**：人类可读报告，或 `--json` 供脚本/CI 处理。
 - **退出码**：`0` 无错误；`1` 有错误（缺章/重章/空章），`--strict` 时警告也算失败；
   `2` 用法错误（目录不存在、无章节文件）。
@@ -52,6 +67,13 @@ zh-manuscript-check ~/my-novel --min-cjk 2000 --max-cjk 5000
 # JSON 输出 / 严格模式（警告也失败，适合放进 CI 或提交前钩子）
 zh-manuscript-check ~/my-novel --json
 zh-manuscript-check ~/my-novel --strict
+
+# 连追踪台账与细纲一起校验（示例文件在 examples/ 下）
+zh-manuscript-check ~/my-novel --tracking ~/my-novel/追踪/_tracking-state.json \
+  --outline ~/my-novel/大纲/细纲_第001章.md
+
+# 只查章号/字数/重复/排版，跳过去AI味与退化检查
+zh-manuscript-check ~/my-novel --no-style
 ```
 
 示例输出（仓库自带 `examples/sample-novel/`，故意缺第 3 章）：
@@ -66,9 +88,10 @@ $ zh-manuscript-check examples/sample-novel --min-cjk 50
 ⚠ [duplicate-paragraph] 相同段落重复出现 2 次，位于：第1章、第4章
 ⚠ [duplicate-punctuation] 第4章 有 1 处连续重复标点（如「。。」）
 ⚠ [halfwidth-punctuation] 第4章 有 1 处半角标点紧贴中文，建议改全角
+⚠ [repeated-sentence] 第1章 有 1 句长句在同章重复出现，疑似复读
 ⚠ [short-chapter] 第2章 偏短：11 个中文字符（阈值 50）
 
-合计：1 个错误，4 个警告。
+合计：1 个错误，5 个警告。
 ```
 
 ## 开发
@@ -76,6 +99,12 @@ $ zh-manuscript-check examples/sample-novel --min-cjk 50
 ```bash
 python3 -m unittest discover -s tests -v
 ```
+
+## 致谢
+
+v0.2.0 的去AI味三层思路、追踪单源与双时间线、细纲契约，
+受 [Oh Story](https://github.com/zenstory-ai/oh-story-claudecode)（MIT）
+启发；本项目为独立 Python 实现，不包含其代码。
 
 ## 路线图
 
